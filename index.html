@@ -75,6 +75,7 @@ h3{font-size:24px;font-weight:800;line-height:1.35} h3 em{display:block}
 #share{margin-top:22px;width:100%;max-width:360px;border:0;border-radius:16px;background:linear-gradient(#f2631d,#dc4703);color:#fff;font-family:inherit;font-size:23px;font-weight:800;padding:20px;cursor:pointer;box-shadow:0 6px 0 #962f00,0 14px 24px rgba(0,0,0,.4);animation:nudge 4s ease-in-out infinite}
 #share:active{animation:none;transform:translateY(5px);box-shadow:0 1px 0 #962f00}
 footer{background:#0b1a4a;color:#dbe4f7;text-align:center;font-size:16px;padding:20px 20px calc(28px + env(safe-area-inset-bottom))}
+#vc{display:flex;justify-content:center;gap:10px;margin:16px auto 0;max-width:380px}#vc[hidden]{display:none}body:not([data-tab=career]) #vc{display:none}#vc span{flex:1;background:linear-gradient(#1c2f6e,#132458);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px 6px 8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 14px rgba(0,0,0,.25)}#vc i{display:block;font-style:normal;font-size:20px;font-weight:700;color:#fff}#vc b{display:block;font-size:36px;line-height:1.25;color:var(--yel);font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,0,0,.35)}#vc small{font-size:20px;color:#fff;margin-left:2px}
 /* 나타나기 */
 .js .rv{opacity:0;translate:0 38px}
 .js .rv.in{opacity:1;translate:0 0;transition:opacity .6s,translate .7s cubic-bezier(.2,.9,.2,1.150),transform .15s}
@@ -382,7 +383,7 @@ body[data-tab=career] .sky .cand{display:none}
 </div>
 <div class="vote"><i class="glow"></i><b>기호 1번 나은상</b><p>투표일은 확정되는 대로 안내드립니다.</p>
 <button type="button" id="share">이웃에게 공유하기</button></div>
-<footer>더퍼스트푸르지오<br>입주자대표회의 회장 후보 나은상</footer><audio id="bgmA" src="background.mp3" loop preload="none"></audio><span id="bgmTip" class="h" aria-hidden="true">♪ 화면을 누르면 음악이 나와요</span><button type="button" id="bgm" class="off" aria-label="배경음악 켜기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="n"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></g><path class="x" d="M3 3l18 18"/></svg></button>
+<footer>더퍼스트푸르지오<br>입주자대표회의 회장 후보 나은상<div id="vc" hidden><span><i>오늘 방문</i><b><em id="vcT" style="font-style:normal">0</em><small>명</small></b></span><span><i>누적 방문</i><b><em id="vcA" style="font-style:normal">0</em><small>명</small></b></span></div></footer><audio id="bgmA" src="background.mp3" loop preload="none"></audio><span id="bgmTip" class="h" aria-hidden="true">♪ 화면을 누르면 음악이 나와요</span><button type="button" id="bgm" class="off" aria-label="배경음악 켜기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="n"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></g><path class="x" d="M3 3l18 18"/></svg></button>
 </main><script>
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function show(t,move){
@@ -595,5 +596,27 @@ void main(){
   /* 열자마자 한 번 시도: 브라우저가 허용하면 바로 재생, 막으면 처음 누를 때 재생 */
   if(!off){a.preload='auto';a.volume=0;const p=a.play();if(p&&p.then)p.then(()=>{ui(true);rm();fade=setInterval(()=>{a.volume=Math.min(VOL,a.volume+.02);if(a.volume>=VOL)clearInterval(fade)},80)},()=>{})}
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!a.paused){a.pause();a.dataset.r=1}}else if(a.dataset.r){delete a.dataset.r;if(!off)play()}});
+})();
+</script><script>
+/* 방문자 수: 구글 시트(Apps Script)에 기록. 같은 핸드폰은 하루 1번만 셈.
+   주소 끝에 ?nocount 를 붙여 한 번 열면 그 핸드폰은 앞으로 안 셈(본인 확인용). 실패하면 칸을 숨김 */
+(()=>{
+  const API='https://script.google.com/macros/s/AKfycbzVD173ajMKjZ4n2sZf_WbDxmgI-OG5gAxJ9PkVmfgZf6wjO1QlfWV2G-rAVDGq_OQH/exec';  /* ← 구글 시트 '배포' 주소(https://script.google.com/macros/s/.../exec) */
+  const box=document.getElementById('vc');
+  if(!API||!window.fetch||!box)return;
+  const day=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+  let hit=1;
+  try{if(/[?&]nocount/.test(location.search))localStorage.setItem('vcNo','1');
+      if(localStorage.getItem('vcNo')||localStorage.getItem('vcDay')===day)hit=0}catch(e){}
+  const num=n=>Number(n).toLocaleString('ko-KR');
+  function up(el,to){const t0=performance.now(),D=1400;
+    (function f(t){const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=num(Math.round(to*e));if(k<1)requestAnimationFrame(f)})(t0)}
+  fetch(API+'?hit='+hit,{cache:'no-store'}).then(r=>r.json()).then(d=>{
+    if(typeof d.total!=='number')return;
+    if(hit)try{localStorage.setItem('vcDay',day)}catch(e){}
+    box.hidden=false;
+    const go=()=>{up(document.getElementById('vcT'),d.today);up(document.getElementById('vcA'),d.total)};
+    if('IntersectionObserver'in window){const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){o.disconnect();go()}});o.observe(box)}else go();
+  }).catch(()=>{});
 })();
 </script></body></html>
