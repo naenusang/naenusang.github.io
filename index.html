@@ -401,8 +401,9 @@ const first=document.getElementById('t-'+location.hash.slice(1));
 show(first||tabs[0]);
 const b=document.getElementById('share');
 b.onclick=async()=>{
-  if(navigator.share){try{await navigator.share({title:document.title,url:location.href})}catch(e){}return}
-  try{await navigator.clipboard.writeText(location.href);b.textContent='주소를 복사했습니다'}
+  const u=location.origin+location.pathname; /* ?from=QR 같은 표시는 떼고 기본 주소만 공유 */
+  if(navigator.share){try{await navigator.share({title:document.title,url:u})}catch(e){}return}
+  try{await navigator.clipboard.writeText(u);b.textContent='주소를 복사했습니다'}
   catch(e){b.textContent='주소창의 주소를 복사해 주세요'}
 };
 
@@ -598,13 +599,14 @@ void main(){
 })();
 </script><script>
 /* 방문 통계: 구글 시트(Apps Script)에 기록만 함, 화면에는 안 보임. 이름·전화번호 등 개인정보 없음(무작위 번호).
-   주소 끝에 ?nocount 를 붙여 한 번 열면 그 기기는 앞으로 기록 안 함(본인 확인용) */
+   주소 끝에 ?nocount 를 붙여 한 번 열면 그 기기는 앞으로 기록 안 함(본인 확인용).
+   PC에서 파일로 바로 연 경우(개발 중 확인)도 기록 안 함. */
 (()=>{
   const API='https://script.google.com/macros/s/AKfycbzVD173ajMKjZ4n2sZf_WbDxmgI-OG5gAxJ9PkVmfgZf6wjO1QlfWV2G-rAVDGq_OQH/exec';
   const ls=(()=>{try{const k='_t';localStorage.setItem(k,1);localStorage.removeItem(k);return localStorage}catch(e){return null}})();
   const g=k=>ls?ls.getItem(k):null,s=(k,v)=>{if(ls)try{ls.setItem(k,v)}catch(e){}};
   if(/[?&]nocount/.test(location.search))s('vcNo','1');
-  if(g('vcNo')||!API)return;
+  if(g('vcNo')||!API||location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname))return;
   const rnd=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
   const day=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
   let vid=g('vid'),isNew=0;if(!vid){vid='v'+rnd();s('vid',vid);isNew=1}
@@ -619,7 +621,8 @@ void main(){
     /Whale/.test(ua)?'웨일':/Edg\//.test(ua)?'엣지':/CriOS|Chrome/.test(ua)?'크롬':/Safari/.test(ua)?'사파리':'기타';
   let ref='';try{if(document.referrer){const h=new URL(document.referrer).hostname;if(h!==location.hostname)ref=h}}catch(e){}
   const q=new URLSearchParams(location.search);
-  const path=q.get('from')||q.get('utm_source')||(ref?ref:'')||(app==='카카오톡'||app==='밴드'?app:'직접/알 수 없음');
+  /* 들어온 경로: QR(?from=QR) > 다른 사이트 > 연 앱 이름(카카오톡·밴드·삼성인터넷·크롬 등) */
+  const path=q.get('from')||q.get('utm_source')||(ref?ref:'')||app;
   const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
   const con=navigator.connection;
   /* 머문 시간: 화면이 켜져 있는 동안만, 오프닝/탭별로 나눠 셈 */
